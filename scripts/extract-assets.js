@@ -233,13 +233,21 @@ function resolveIngredient(raw) {
 const recipeEntries = entries.filter((e) => /^data\/minecraft\/recipe\/[^/]+\.json$/.test(e.entryName));
 const itemsMap = new Map();
 
+const SUPPORTED_TYPES = new Set([
+  'crafting_shaped',
+  'crafting_shapeless',
+  'smelting',
+  'blasting',
+  'smoking',
+  'campfire_cooking',
+  'smithing_transform',
+]);
+
 for (const entry of recipeEntries) {
   try {
     const raw = JSON.parse(entry.getData().toString('utf8'));
     const type = stripNamespace(raw.type);
-
-    // Support shaped and shapeless crafting recipes
-    if (type !== 'crafting_shaped' && type !== 'crafting_shapeless') continue;
+    if (!SUPPORTED_TYPES.has(type)) continue;
 
     const resultId = stripNamespace(typeof raw.result === 'string' ? raw.result : raw.result?.id);
     if (!resultId) continue;
@@ -262,6 +270,14 @@ for (const entry of recipeEntries) {
       raw.ingredients.slice(0, 9).forEach((ing, idx) => {
         grid[idx] = resolveIngredient(ing);
       });
+    } else if (['smelting', 'blasting', 'smoking', 'campfire_cooking'].includes(type)) {
+      // Place smelting input in center slot (index 4)
+      grid[4] = resolveIngredient(raw.ingredient);
+    } else if (type === 'smithing_transform') {
+      // Place template, base, and addition across the middle row (indices 3, 4, 5)
+      grid[3] = resolveIngredient(raw.template);
+      grid[4] = resolveIngredient(raw.base);
+      grid[5] = resolveIngredient(raw.addition);
     }
 
     if (!itemsMap.has(resultId)) {
@@ -272,8 +288,9 @@ for (const entry of recipeEntries) {
     }
 
     itemsMap.get(resultId).recipes.push({
-      type: type === 'crafting_shaped' ? 'shaped' : 'shapeless',
+      type,
       grid,
+      cookingTime: raw.cookingtime || null,
       result: {
         name: resultId,
         displayName: resultDisplay,
@@ -281,7 +298,7 @@ for (const entry of recipeEntries) {
       },
     });
   } catch {
-    // Skip non-standard special recipes (e.g. armor_dye, firework_rocket)
+    // Skip special dynamic recipes
   }
 }
 

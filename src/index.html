@@ -181,6 +181,63 @@
     object-fit: contain;
     }
 
+    .slot.clickable {
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+    }
+
+    .slot.clickable:hover {
+    border-color: #22c55e;
+    background: #1f2937;
+    }
+
+    .recipe-nav {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    }
+
+    #back-btn {
+    background: #27272a;
+    border: 1px solid #3f3f46;
+    color: #e4e4e7;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    }
+
+    #back-btn:hover {
+    border-color: #22c55e;
+    color: #22c55e;
+    }
+
+    .station-badge {
+    display: inline-block;
+    background: #1f2937;
+    color: #38bdf8;
+    border: 1px solid #0284c7;
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 11px;
+    margin-bottom: 12px;
+    }
+
+    .grid-row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 62px);
+    grid-template-rows: 62px;
+    gap: 4px;
+    }
+
+    .grid-single {
+    display: grid;
+    grid-template-columns: 68px;
+    grid-template-rows: 68px;
+    }
+
     .result-item {
     display: flex;
     align-items: center;
@@ -257,7 +314,7 @@
   <div id="overlay-panel">
     <div class="header">
       <span>Minecraft Recipe Overlay</span>
-      <span>ESC to close</span>
+      <span>↑↓ Select • Tab Variant • Click Ingredient • ESC Close</span>
     </div>
 
     <div class="controls-row">
