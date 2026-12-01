@@ -34,24 +34,40 @@ async function runSearch(query) {
 }
 
 function renderResultsList() {
-  resultsList.innerHTML = '';
-  if (currentResults.length === 0) {
-    resultsList.innerHTML = '<div style="color:#71717a;font-size:12px;padding:6px;">No craftable items found.</div>';
-    return;
-  }
+    resultsList.innerHTML = '';
+    if (currentResults.length === 0) {
+        resultsList.innerHTML = '<div style="color:#71717a;font-size:12px;padding:6px;">No craftable items found.</div>';
+        return;
+    }
 
-  currentResults.forEach((entry, idx) => {
-    const div = document.createElement('div');
-    div.className = `result-item ${idx === selectedItemIndex ? 'active' : ''}`;
-    div.textContent = entry.item.displayName;
-    div.addEventListener('click', () => {
-      selectedItemIndex = idx;
-      selectedVariantIndex = 0;
-      renderResultsList();
-      renderSelectedRecipe();
+    currentResults.forEach((entry, idx) => {
+        const div = document.createElement('div');
+        div.className = `result-item ${idx === selectedItemIndex ? 'active' : ''}`;
+        div.innerHTML = `
+        <img class="result-icon" src="../assets/icons/${entry.item.name}.png" onerror="this.style.visibility='hidden'" />
+        <span>${entry.item.displayName}</span>
+        `;
+        div.addEventListener('click', () => {
+        selectedItemIndex = idx;
+        selectedVariantIndex = 0;
+        renderResultsList();
+        renderSelectedRecipe();
+        });
+        resultsList.appendChild(div);
     });
-    resultsList.appendChild(div);
-  });
+}
+
+function getIconHtml(item, className = '') {
+    if (!item) return '';
+    // Map common tag names like "planks" -> "oak_planks" or "logs" -> "oak_log" for visual icons
+    const iconName = item.name
+        .replace(/^planks$/, 'oak_planks')
+        .replace(/^logs$/, 'oak_log')
+        .replace(/^wooden_slabs$/, 'oak_slab')
+        .replace(/^stone_crafting_materials$/, 'cobblestone')
+        .replace(/^stone_tool_materials$/, 'cobblestone');
+
+    return `<img class="${className}" src="../assets/icons/${iconName}.png" alt="${item.displayName}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" /><span style="display:none;">${item.displayName}</span>`;
 }
 
 function renderSelectedRecipe() {
@@ -63,12 +79,12 @@ function renderSelectedRecipe() {
 
   const recipe = entry.recipes[selectedVariantIndex] || entry.recipes[0];
   const slotsHtml = recipe.grid
-    .map((slot) =>
-      slot
-        ? `<div class="slot" title="${slot.name}">${slot.displayName}</div>`
+  .map((slot) =>
+        slot
+        ? `<div class="slot" title="${slot.displayName}">${getIconHtml(slot)}</div>`
         : `<div class="slot empty"></div>`
-    )
-    .join('');
+  )
+  .join('');
 
   const variantsHtml =
     entry.recipes.length > 1
@@ -86,8 +102,8 @@ function renderSelectedRecipe() {
     <div class="crafting-station">
       <div class="grid-3x3">${slotsHtml}</div>
       <div class="arrow">→</div>
-      <div class="output-slot">
-        <span>${recipe.result.displayName}</span>
+      <div class="output-slot" title="${recipe.result.displayName}">
+        ${getIconHtml(recipe.result)}
         <span class="output-count">×${recipe.result.count}</span>
       </div>
     </div>

@@ -3,9 +3,10 @@ const path = require('path');
 const mcDataLoader = require('minecraft-data');
 
 const versionCache = new Map();
+const custom263Path = path.join(__dirname, '..', 'data', '26.3.json');
+const hasCustom263 = fs.existsSync(custom263Path);
 
-// Build the list of versions that actually have recipe data populated
-const SUPPORTED_VERSIONS = mcDataLoader.versions.pc
+const MC_DATA_VERSIONS = mcDataLoader.versions.pc
   .filter(
     (v) =>
       !v.minecraftVersion.includes('w') &&
@@ -23,7 +24,11 @@ const SUPPORTED_VERSIONS = mcDataLoader.versions.pc
     }
   });
 
-const DEFAULT_VERSION = SUPPORTED_VERSIONS[0] || '1.21.4';
+const SUPPORTED_VERSIONS = hasCustom263
+  ? ['26.3', ...MC_DATA_VERSIONS.filter((v) => v !== '26.3')]
+  : MC_DATA_VERSIONS;
+
+const DEFAULT_VERSION = SUPPORTED_VERSIONS[0] || '26.1.2';
 
 function getSupportedVersions() {
   return SUPPORTED_VERSIONS;
@@ -53,6 +58,14 @@ function detectRunningMinecraftVersion() {
   return DEFAULT_VERSION;
 }
 
+function getCustom263Items() {
+  if (!versionCache.has('26.3')) {
+    const parsed = JSON.parse(fs.readFileSync(custom263Path, 'utf8'));
+    versionCache.set('26.3', parsed.items);
+  }
+  return versionCache.get('26.3');
+}
+
 function getDataset(version) {
   if (!versionCache.has(version)) {
     const data = mcDataLoader(version);
@@ -64,7 +77,6 @@ function getDataset(version) {
 
 function resolveItem(mcData, rawEntry) {
   if (rawEntry === null || rawEntry === undefined) return null;
-  // In some versions/recipes an ingredient can be an array of alternative IDs or { id, metadata }
   const id = Array.isArray(rawEntry)
     ? rawEntry[0]
     : typeof rawEntry === 'object'
@@ -81,7 +93,6 @@ function resolveItem(mcData, rawEntry) {
 }
 
 function normalizeRecipe(mcData, rawRecipe, outputItem) {
-  // Always normalize into a 3x3 array (9 slots) so the UI renders one consistent grid
   const grid = Array(9).fill(null);
   let type = 'shaped';
 
@@ -116,10 +127,35 @@ function normalizeRecipe(mcData, rawRecipe, outputItem) {
 }
 
 function searchRecipes(query, version = DEFAULT_VERSION, limit = 25) {
-  const mcData = getDataset(version);
   const cleanQuery = query.trim().toLowerCase();
 
-  // Filter items that actually have at least one crafting recipe in this version
+  // Use extracted 26.3 dataset when selected
+  if (version === '26.3' && hasCustom263) {
+    const all263 = getCustom263Items();
+    const filtered = cleanQuery
+      ? all263.filter(
+          (entry) =>
+            entry.item.displayName.toLowerCase().includes(cleanQuery) ||
+            entry.item.name.toLowerCase().includes(cleanQuery)
+        )
+      : all263;
+
+    return filtered
+      .slice()
+      .sort((a, b) => {
+        const aName = a.item.displayName.toLowerCase();
+        const bName = b.item.displayName.toLowerCase();
+        if (aName === cleanQuery) return -1;
+        if (bName === cleanQuery) return 1;
+        if (aName.startsWith(cleanQuery) && !bName.startsWith(cleanQuery)) return -1;
+        if (bName.startsWith(cleanQuery) && !aName.startsWith(cleanQuery)) return 1;
+        return aName.localeCompare(bName);
+      })
+      .slice(0, limit);
+  }
+
+  // Otherwise use minecraft-data for historical versions
+  const mcData = getDataset(version);
   const craftableItems = mcData.itemsArray.filter((item) => {
     const hasRecipe = Boolean(mcData.recipes[item.id]?.length);
     if (!hasRecipe) return false;
@@ -130,7 +166,6 @@ function searchRecipes(query, version = DEFAULT_VERSION, limit = 25) {
     );
   });
 
-  // Sort exact & prefix matches first so typing "stick" puts Stick before Sticky Piston
   craftableItems.sort((a, b) => {
     const aName = a.displayName.toLowerCase();
     const bName = b.displayName.toLowerCase();
