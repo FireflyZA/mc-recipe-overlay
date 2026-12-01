@@ -1,5 +1,10 @@
 const { app, BrowserWindow, globalShortcut, ipcMain, screen } = require('electron');
 const path = require('path');
+const {
+  getSupportedVersions,
+  detectRunningMinecraftVersion,
+  searchRecipes,
+} = require('./recipeEngine');
 
 let overlayWindow = null;
 let isOverlayVisible = null;
@@ -76,5 +81,16 @@ app.whenReady().then(() => {
 
     ipcMain.on('overlay:hide', () => {
         setOverlayActive(false);
+    });
+
+    ipcMain.handle('recipes:init', () => {
+    return {
+        detectedVersion: detectRunningMinecraftVersion(),
+        versions: getSupportedVersions(),
+    };
+    });
+
+    ipcMain.handle('recipes:search', (_event, { query, version }) => {
+    return searchRecipes(query, version);
     });
 });
