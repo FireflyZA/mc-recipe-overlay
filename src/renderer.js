@@ -57,17 +57,32 @@ function renderResultsList() {
     });
 }
 
-function getIconHtml(item, className = '') {
-    if (!item) return '';
-    // Map common tag names like "planks" -> "oak_planks" or "logs" -> "oak_log" for visual icons
-    const iconName = item.name
-        .replace(/^planks$/, 'oak_planks')
-        .replace(/^logs$/, 'oak_log')
-        .replace(/^wooden_slabs$/, 'oak_slab')
-        .replace(/^stone_crafting_materials$/, 'cobblestone')
-        .replace(/^stone_tool_materials$/, 'cobblestone');
+const ICON_ALIASES = {
+  planks: 'oak_planks',
+  logs: 'oak_log',
+  logs_that_burn: 'oak_log',
+  wooden_slabs: 'oak_slab',
+  wooden_tool_materials: 'oak_planks',
+  stone_crafting_materials: 'cobblestone',
+  stone_tool_materials: 'cobblestone',
+  coals: 'coal',
+  wool: 'white_wool',
+  smelts_to_glass: 'sand',
+  soul_fire_base_blocks: 'soul_sand',
+  crossbow: 'crossbow_standby',
+  bow: 'bow_standby',
+  fishing_rod: 'fishing_rod_uncast',
+  clock: 'clock_00',
+  compass: 'compass_00',
+  recovery_compass: 'recovery_compass_00',
+};
 
-    return `<img class="${className}" src="../assets/icons/${iconName}.png" alt="${item.displayName}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" /><span style="display:none;">${item.displayName}</span>`;
+function getIconHtml(item, className = '') {
+  if (!item) return '';
+  const baseName = item.iconName || item.name;
+  const iconName = ICON_ALIASES[baseName] || baseName;
+
+  return `<img class="${className}" src="../assets/icons/${iconName}.png" alt="${item.displayName}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" /><span style="display:none;">${item.displayName}</span>`;
 }
 
 function renderSelectedRecipe() {
